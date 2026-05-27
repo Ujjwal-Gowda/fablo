@@ -18,7 +18,7 @@ describe("init", () => {
     expect(commands.getFiles()).toEqual([
       "e2e/__tmp__/commands-tests/fablo-config.json",
       "e2e/__tmp__/commands-tests/group",
-      "e2e/__tmp__/commands-tests/passwd"
+      "e2e/__tmp__/commands-tests/passwd",
     ]);
     expect(commands.getFileContent("fablo-config.json")).toMatchSnapshot();
   });
@@ -140,7 +140,7 @@ describe("validate", () => {
 
     // Then
     expect(commandResult).toEqual(TestCommands.failure());
-    expect(commandResult.output).toContain("Critical error occured");
+    expect(commandResult.output).toContain("Critical error occurred");
     expect(commandResult.output).toContain("Json schema validation failed!");
     expect(commandResult.output).toContain("instance.$schema : does not exactly match expected constant");
     expect(commandResult.output).toContain(" instance.orgs[0].organization.name : does not match pattern");

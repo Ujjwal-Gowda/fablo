@@ -69,15 +69,15 @@ interface Message {
 class Listener {
   readonly messages: Message[] = [];
 
-  onEvent(event: Message) {
+  onEvent(event: Message): void {
     this.messages.push(event);
   }
 
-  getAllMessages() {
+  getAllMessages(): Message[] {
     return this.messages;
   }
 
-  count() {
+  count(): number {
     return this.messages.length;
   }
 }
@@ -97,9 +97,9 @@ export default class Validate extends Command {
   private readonly warnings = new Listener();
   private fabloConfigPath = "";
 
-  private emit(type: string, event: Message) {
+  private emit(type: string, event: Message): void {
     if (type === validationErrorType.CRITICAL) {
-      this.log(chalk.bold.bgRed("Critical error occured:"));
+      this.log(chalk.bold.bgRed("Critical error occurred:"));
       this.log(chalk.bold(`- ${event.message}`));
       this._printIfNotEmpty(this.errors.getAllMessages(), chalk.red.bold("Errors found:"));
       process.exit(1);
@@ -110,7 +110,7 @@ export default class Validate extends Command {
     }
   }
 
-  async validate() {
+  async validate(): Promise<void> {
     this._validateIfConfigFileExists(this.fabloConfigPath);
 
     const configContent = fs.readFileSync(this.fabloConfigPath, "utf-8");
@@ -150,7 +150,7 @@ export default class Validate extends Command {
     this._verifyFabricVersion(networkConfig.global);
   }
 
-  private _validateFabricVersion(global: GlobalJson) {
+  private _validateFabricVersion(global: GlobalJson): void {
     // we support Fabric starting from 2.0.0
     if (!version(global.fabricVersion).isGreaterOrEqual("2.0.0")) {
       const objectToEmit = {
@@ -161,7 +161,7 @@ export default class Validate extends Command {
     }
   }
 
-  private _validateCcaaTLS(global: GlobalJson, chaincode: ChaincodeJson) {
+  private _validateCcaaTLS(global: GlobalJson, chaincode: ChaincodeJson): void {
     if (chaincode.lang === "ccaas" && !global.tls) {
       const objectToEmit = {
         category: validationCategories.CRITICAL,
@@ -171,13 +171,13 @@ export default class Validate extends Command {
     }
   }
 
-  async shortSummary() {
+  async shortSummary(): Promise<void> {
     this.log(`Validation errors count: ${this.errors.count()}`);
     this.log(`Validation warnings count: ${this.warnings.count()}`);
     this.log(chalk.bold("==========================================================="));
   }
 
-  async detailedSummary() {
+  async detailedSummary(): Promise<void> {
     const allValidationMessagesCount = this.errors.count() + this.warnings.count();
 
     if (allValidationMessagesCount > 0) {
@@ -192,7 +192,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateIfConfigFileExists(configFilePath: string) {
+  _validateIfConfigFileExists(configFilePath: string): void {
     const configFilePathAbsolute = path.isAbsolute(configFilePath)
       ? configFilePath
       : path.join(process.cwd(), configFilePath);
@@ -208,7 +208,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateJsonSchema(configToValidate: FabloConfigJson) {
+  _validateJsonSchema(configToValidate: FabloConfigJson): void {
     const validator = new SchemaValidator();
     const results = validator.validate(configToValidate, config.schema);
     results.errors.forEach((result) => {
@@ -226,7 +226,7 @@ export default class Validate extends Command {
     }
   }
 
-  _printIfNotEmpty(messages: Message[], caption: string) {
+  _printIfNotEmpty(messages: Message[], caption: string): void {
     if (messages.length > 0) {
       this.log(caption);
 
@@ -239,7 +239,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateSupportedFabloVersion(schemaUrl: string) {
+  _validateSupportedFabloVersion(schemaUrl: string): void {
     const version = config.getVersionFromSchemaUrl(schemaUrl);
     if (!config.isFabloVersionSupported(version)) {
       const msg = `Config file points to '${version}' Fablo version which is not supported. Supported versions are: ${config.supportedVersionPrefix}x`;
@@ -248,30 +248,30 @@ export default class Validate extends Command {
         message: msg,
       };
       this.emit(validationErrorType.ERROR, objectToEmit);
-      this.log(chalk.bold.bgRed("Critical error occured:"));
+      this.log(chalk.bold.bgRed("Critical error occurred:"));
       this.log(chalk.bold(`- ${msg}`));
       this._printIfNotEmpty(this.errors.getAllMessages(), chalk.red.bold("Errors found:"));
     }
   }
 
-  _validateOrdererCountForOrg(org: OrgJson) {
-    const numerOfOrderersInOrg = org.orderers?.flatMap((o) => o.instances).reduce((a, b) => a + b, 0);
-    if (numerOfOrderersInOrg !== undefined && numerOfOrderersInOrg > 9) {
+  _validateOrdererCountForOrg(org: OrgJson): void {
+    const numberOfOrderersInOrg = org.orderers?.flatMap((o) => o.instances).reduce((a, b) => a + b, 0);
+    if (numberOfOrderersInOrg !== undefined && numberOfOrderersInOrg > 9) {
       const objectToEmit = {
         category: validationCategories.ORDERER,
-        message: `You've reached Fablo limits! :/ Single org may have only 9 Orderers in total, but '${org.organization.name}' has ${numerOfOrderersInOrg} Orderers in total.`,
+        message: `You've reached Fablo limits! :/ Single org may have only 9 Orderers in total, but '${org.organization.name}' has ${numberOfOrderersInOrg} Orderers in total.`,
       };
       this.emit(validationErrorType.ERROR, objectToEmit);
     }
   }
 
-  _validateOrdererGroupNameUniqueForOrg(org: OrgJson) {
+  _validateOrdererGroupNameUniqueForOrg(org: OrgJson): void {
     if (!org.orderers?.length) return;
 
     const groupNames = org.orderers.flatMap((o) => o.groupName);
     const duplicatedGroupNames = findDuplicatedItems(groupNames.map((name) => `_${name}`));
 
-    Object.entries(duplicatedGroupNames).forEach(([_, names]) => {
+    Object.entries(duplicatedGroupNames).forEach(([, names]) => {
       names.forEach((name) => {
         const objectToEmit = {
           category: validationCategories.ORDERER,
@@ -282,7 +282,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateOrdererCountForSoloType(orderers: OrdererJson[] | undefined, global: GlobalJson) {
+  _validateOrdererCountForSoloType(orderers: OrdererJson[] | undefined, global: GlobalJson): void {
     if (orderers !== undefined) {
       orderers.forEach((orderer) => {
         if (orderer.type === "solo") {
@@ -297,7 +297,7 @@ export default class Validate extends Command {
           if (orderer.instances > 1) {
             const objectToEmit = {
               category: validationCategories.ORDERER,
-              message: `Orderer consesus type is set to 'solo', but number of instances is ${orderer.instances}. Only 1 instance will be created.`,
+              message: `Orderer consensus type is set to 'solo', but number of instances is ${orderer.instances}. Only 1 instance will be created.`,
             };
             this.emit(validationErrorType.WARN, objectToEmit);
           }
@@ -306,7 +306,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateOrdererForRaftType(orderers: OrdererJson[] | undefined, global: GlobalJson) {
+  _validateOrdererForRaftType(orderers: OrdererJson[] | undefined, global: GlobalJson): void {
     if (orderers !== undefined) {
       orderers
         .filter((o) => o.type === "raft")
@@ -314,7 +314,7 @@ export default class Validate extends Command {
           if (orderer.instances === 1) {
             const objectToEmit = {
               category: validationCategories.ORDERER,
-              message: `Orderer consesus type is set to '${orderer.type}', but number of instances is 1. Network won't be fault tolerant! Consider higher value.`,
+              message: `Orderer consensus type is set to '${orderer.type}', but number of instances is 1. Network won't be fault tolerant! Consider higher value.`,
             };
             this.emit(validationErrorType.WARN, objectToEmit);
           }
@@ -322,7 +322,7 @@ export default class Validate extends Command {
           if (!config.versionsSupportingRaft(global.fabricVersion)) {
             const objectToEmit = {
               category: validationCategories.ORDERER,
-              message: `Fabric's ${global.fabricVersion} does not support Raft consensus type. Supporting versions are: ${config.versionsSupportingRaft}`,
+              message: `Fabric's ${global.fabricVersion} does not support Raft consensus type. Supporting versions are: 1.4.3 or higher.`,
             };
             this.emit(validationErrorType.ERROR, objectToEmit);
           }
@@ -337,7 +337,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateOrgsAnchorPeerInstancesCount(orgs: OrgJson[]) {
+  _validateOrgsAnchorPeerInstancesCount(orgs: OrgJson[]): void {
     orgs.forEach((org) => {
       const numberOfPeers = org.peer?.instances;
       const numberOfAnchorPeers = org.peer?.anchorPeerInstances;
@@ -354,7 +354,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateChaincodes(capabilities: Capabilities, chaincodes: ChaincodeJson[]) {
+  _validateChaincodes(capabilities: Capabilities, chaincodes: ChaincodeJson[]): void {
     chaincodes.forEach((chaincode) => {
       if (!!chaincode.init && capabilities.isV2) {
         const objectToEmit = {
@@ -373,7 +373,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateChannelOrdererGroup(orgs: OrgJson[], channels: ChannelJson[]) {
+  _validateChannelOrdererGroup(orgs: OrgJson[], channels: ChannelJson[]): void {
     const groupNamesArr = orgs
       .flatMap((org) => org.orderers?.map((o) => o.groupName))
       .filter((name): name is string => name !== undefined);
@@ -390,7 +390,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateChannelOrgPeers(channels: ChannelJson[], orgs: OrgJson[]) {
+  _validateChannelOrgPeers(channels: ChannelJson[], orgs: OrgJson[]): void {
     const isOrgWithoutPeers = (org: OrgJson): boolean => org.peer === undefined;
     const getOrgNames = (channel: ChannelJson): string[] => channel.orgs.map((o) => o.name);
     const isOrgInChannel = (org: OrgJson, orgsInChannel: string[]): boolean =>
@@ -412,11 +412,11 @@ export default class Validate extends Command {
     });
   }
 
-  _validateChannelNames(channels: ChannelJson[]) {
+  _validateChannelNames(channels: ChannelJson[]): void {
     const channelNames = channels.map((ch) => ch.name);
     const duplicatedChannels = findDuplicatedItems(channelNames.map((name) => `_${name}`));
 
-    Object.entries(duplicatedChannels).forEach(([_, names]) => {
+    Object.entries(duplicatedChannels).forEach(([, names]) => {
       names.forEach((name) => {
         const objectToEmit = {
           category: validationCategories.CHANNEL,
@@ -427,7 +427,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateChaincodeNames(chaincodes: ChaincodeJson[]) {
+  _validateChaincodeNames(chaincodes: ChaincodeJson[]): void {
     const chaincodeKeys = chaincodes.map((ch) => `${ch.channel}_${ch.name}`);
     const duplicatedChaincodes = findDuplicatedItems(chaincodeKeys);
 
@@ -442,7 +442,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateIfSameOrdererTypeAcrossOrdererGroup(orgs: OrgJson[]) {
+  _validateIfSameOrdererTypeAcrossOrdererGroup(orgs: OrgJson[]): void {
     const isOrdererDefined = (org: OrgJson): boolean => org.orderers != undefined;
 
     const ordererBlocks = orgs.filter(isOrdererDefined).flatMap((orgs) => orgs.orderers as OrdererJson[]);
@@ -463,7 +463,7 @@ export default class Validate extends Command {
     });
   }
 
-  _validateIfOrdererDefinitionExists(orgs: OrgJson[]) {
+  _validateIfOrdererDefinitionExists(orgs: OrgJson[]): void {
     const numerOfOrdererBlocks = orgs.filter((org) => org.orderers !== undefined).length;
     if (numerOfOrdererBlocks < 1) {
       const objectToEmit = {
@@ -474,7 +474,7 @@ export default class Validate extends Command {
     }
   }
 
-  _validateOrgs(orgs: OrgJson[]) {
+  _validateOrgs(orgs: OrgJson[]): void {
     const isOrgWithoutPeers = (org: OrgJson): boolean => org.peer === undefined;
     const isOrgWithoutOrderers = (org: OrgJson): boolean => org.orderers === undefined;
 
@@ -559,7 +559,7 @@ export default class Validate extends Command {
     }
   }
 
-  _verifyFabricVersion(global: GlobalJson) {
+  _verifyFabricVersion(global: GlobalJson): void {
     if (!version(global.fabricVersion).isGreaterOrEqual("2.0.0")) {
       const message = `Fablo supports Fabric in version 2.0.0 and higher`;
       this.emit(validationErrorType.ERROR, { category: validationCategories.GENERAL, message });
